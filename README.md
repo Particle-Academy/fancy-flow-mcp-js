@@ -115,9 +115,9 @@ absent parameter cannot be passed.
 
 **Two honest limits:**
 
-1. **9 of 31 builtin kinds have a TypeScript executor.** The PHP twin's
+1. **14 of 31 builtin kinds have a TypeScript executor** (fancy-flow 0.85). The PHP twin's
    `Builtin::executors()` covers every kind; the TS runtime has no equivalent
-   yet. The other 22 return `ok: false` with "No executor registered" — a true
+   yet. The other 17 return `ok: false` with "No executor registered" — a true
    answer about this runtime, delivered as a result rather than an error. A test
    pins the count so the day it improves, this paragraph is forced to change.
 2. **Kind-level executors still apply.** A host *process* that has called

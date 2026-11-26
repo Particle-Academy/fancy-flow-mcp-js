@@ -17,16 +17,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fancy-flow's `llm_call` declared a 0.7 default, so every node this server
   added carried it, the host's adapter sent it, and current Anthropic models
   reject a request that sets `temperature`. The default is removed in
-  fancy-flow (the release after 0.85.0); this server has none of its own.
+  fancy-flow 0.85.1; this server has none of its own.
   `add_node` and `describe_node_kind` now report no sampling parameter
   (`temperature`, `top_p`, `top_k`) unless the agent sets one, and an explicit
   value is carried unchanged. Tests pin it. **What to do:** update
-  `@particle-academy/fancy-flow` to that release. Nothing else, unless you
-  relied on the implicit 0.7; then pass `temperature` in `config`. Drafts and
-  graphs already saved keep any 0.7 they carry: it cannot be told apart from a
-  deliberate value, so remove it from nodes on a model that rejects it.
+  `@particle-academy/fancy-flow` to 0.85.1 or later (the peer range now asks
+  for it). Nothing else, unless you relied on the implicit 0.7; then pass
+  `temperature` in `config`. Drafts and graphs already saved keep any 0.7 they
+  carry: it cannot be told apart from a deliberate value, so remove it from
+  nodes on a model that rejects it.
 
 ### Changed
+
+- **The `@particle-academy/fancy-flow` peer range is now `>=0.85.1 <2.0`**
+  (was `>=0.66 <2.0`), so an install gets the engine without the temperature
+  default. The suite is built and tested against fancy-flow 0.85.1 (was
+  0.66.1). **What to do:** if you pin fancy-flow below 0.85.1, move it up.
+- Docs: 14 of 31 builtin kinds now carry a TypeScript executor on fancy-flow
+  0.85 (was 9 of 31 on 0.66); README and `AGENTS.md` say so.
 
 - **CI: the lab-certificate gate verifies against the lab's rotated key list.**
   The lab's first signing key is retired: certificates it already issued still

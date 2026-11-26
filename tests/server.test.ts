@@ -213,7 +213,7 @@ describe("run_workflow cannot reach a host's real infrastructure", () => {
   });
 
   test("a kind with no executor fails as a RESULT, not as a broken tool", async () => {
-    // 22 of 31 builtin kinds have no TypeScript executor (see the pin below).
+    // 17 of 31 builtin kinds have no TypeScript executor (see the pin below).
     // That has to reach the agent as "this graph could not run and here is the
     // kind that stopped it" — an ok:false with the engine's own message — and
     // not as a transport error, which would read as the server being broken
@@ -222,7 +222,7 @@ describe("run_workflow cannot reach a host's real infrastructure", () => {
     const id = (await call(client, "create_workflow", { name: "NoExec" })).json.workflow_id as string;
 
     await call(client, "add_node", { workflow_id: id, kind: "manual_trigger", node_id: "t" });
-    await call(client, "add_node", { workflow_id: id, kind: "log", node_id: "l" });
+    await call(client, "add_node", { workflow_id: id, kind: "notify", node_id: "l", config: { to: "ops", message: "hi" } });
     await call(client, "connect_nodes", { workflow_id: id, source: "t", target: "l" });
 
     const { json, isError } = await call(client, "run_workflow", { workflow_id: id });
@@ -270,7 +270,7 @@ describe("run_workflow cannot reach a host's real infrastructure", () => {
  * The PHP twin's `run_workflow` is BATTERIES-INCLUDED: `Builtin::executors()`
  * binds a default executor for every builtin kind, with fakes for the notifier,
  * memory, data and LLM dependencies. The TypeScript runtime ships no equivalent
- * — only 9 of 31 kinds carry a `kind.executor`, and `runFlow` has no default
+ * — only 14 of 31 kinds carry a `kind.executor`, and `runFlow` has no default
  * registry to fall back on.
  *
  * So the two twins' `run_workflow` tools have the same NAME and the same
@@ -283,7 +283,7 @@ describe("run_workflow cannot reach a host's real infrastructure", () => {
  * be updated in the same breath rather than continuing to under-promise.
  */
 describe("the TS/PHP run gap is pinned rather than described", () => {
-  test("9 of 31 builtin kinds can execute on the TypeScript runtime", async () => {
+  test("14 of 31 builtin kinds can execute on the TypeScript runtime", async () => {
     const { listNodeKinds } = await import("@particle-academy/fancy-flow/engine");
 
     const all = listNodeKinds();
@@ -300,6 +300,6 @@ describe("the TS/PHP run gap is pinned rather than described", () => {
         "",
         `Executable today: ${executable.map((k) => k.name.replace(/^.*\//, "")).sort().join(", ")}`,
       ].join("\n"),
-    ).toEqual({ executable: 9, total: 31 });
+    ).toEqual({ executable: 14, total: 31 });
   });
 });

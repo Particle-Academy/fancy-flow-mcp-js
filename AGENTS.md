@@ -77,7 +77,7 @@ The 15 tools match the PHP twin's names and arguments: `create_workflow`,
 ## Traps
 
 - **`run_workflow` is a wiring smoke test, not a production run.** It takes no
-  executor argument. Only 9 of 31 builtin kinds have a TypeScript executor; the
+  executor argument. Only 14 of 31 builtin kinds have a TypeScript executor; the
   rest return `ok: false` with "No executor registered". Kind-level executors a
   host process registered (`registerTerminalHost`, `registerLlmClient`) do run.
 - **Do not call `registerBuiltinKinds()`.** The kind registry fills itself on
