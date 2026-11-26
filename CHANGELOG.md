@@ -10,6 +10,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`add_node` no longer writes `temperature: 0.7` into a new `llm_call`.**
+  The server seeds a node from fancy-flow's `defaultConfigFor()`, and
+  fancy-flow's `llm_call` declared a 0.7 default, so every node this server
+  added carried it, the host's adapter sent it, and current Anthropic models
+  reject a request that sets `temperature`. The default is removed in
+  fancy-flow (the release after 0.85.0); this server has none of its own.
+  `add_node` and `describe_node_kind` now report no sampling parameter
+  (`temperature`, `top_p`, `top_k`) unless the agent sets one, and an explicit
+  value is carried unchanged. Tests pin it. **What to do:** update
+  `@particle-academy/fancy-flow` to that release. Nothing else, unless you
+  relied on the implicit 0.7; then pass `temperature` in `config`. Drafts and
+  graphs already saved keep any 0.7 they carry: it cannot be told apart from a
+  deliberate value, so remove it from nodes on a model that rejects it.
+
 ### Changed
 
 - **CI: the lab-certificate gate verifies against the lab's rotated key list.**
