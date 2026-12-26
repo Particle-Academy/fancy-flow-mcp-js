@@ -90,6 +90,33 @@ const DIVERGENCES: Record<string, { because: string; now: Array<Omit<RawReply, "
   },
 };
 
+/**
+ * What `run_workflow` says about `initial_inputs`. 0.1.0 said "keyed by node id
+ * then port", which made agents wrap the data and build a path that is empty
+ * for a real request. Only these two strings of the tool list differ.
+ */
+const RUN_WORKFLOW_WORDING = [
+  [
+    "Seed entry nodes with initial_inputs, keyed by node id then port.",
+    "Pass initial_inputs to give each trigger the data a real start would give it, keyed by node id.",
+  ],
+  [
+    'Inputs seeded to entry nodes: { "<node_id>": { "<port>": <value> } }.',
+    'Optional. What each trigger receives, keyed by node id: { "<node_id>": { "<field>": <value> } }. Use the same fields a real request or start sends, with no wrapper. Example: { "webhook-1": { "id": "42", "urgent": true } }; the next node then reads {{ in.id }} and {{ in.urgent }}. Do not wrap the fields in the port name "out": the run would look right here and read nothing from a real request.',
+  ],
+] as const;
+
+function reworded(replies: RawReply[]): RawReply[] {
+  let text = JSON.stringify(replies);
+  for (const [was, now] of RUN_WORKFLOW_WORDING) {
+    const [from, to] = [JSON.stringify(was).slice(1, -1), JSON.stringify(now).slice(1, -1)];
+    expect(text.split(from), `0.1.0 said this exactly once: ${was}`).toHaveLength(2);
+    text = text.replace(from, () => to);
+  }
+
+  return JSON.parse(text) as RawReply[];
+}
+
 /** The advertised version moves with every release; it is pinned by version.test.ts, not by a recording. */
 function normalize(replies: RawReply[]): RawReply[] {
   return replies.map((reply) =>
@@ -129,7 +156,7 @@ describe.each(recording.sessions)("replaying 0.1.0: $label", ({ label, exchanges
       const divergence = DIVERGENCES[key];
       const expected = divergence
         ? divergence.now.map((reply) => ({ ...reply, id: exchange.request.id }))
-        : normalize(exchange.responses);
+        : normalize(exchange.request.method === "tools/list" ? reworded(exchange.responses) : exchange.responses);
 
       const [a, e] = [wire(actual).join("\n"), wire(expected).join("\n")];
       if (a !== e) {

@@ -196,6 +196,54 @@ describe("the host's admission policy is carried, and stays tagged", () => {
   });
 });
 
+describe("run_workflow teaches the data path a real start has", () => {
+  /** hook -> pick, run with `seed`, where `pick` reads `path`. */
+  async function seededRun(path: string, seed: Record<string, unknown>) {
+    const { client } = await connect();
+    const id = (await call(client, "create_workflow", { name: "Seeded" })).json.workflow_id as string;
+    await call(client, "add_node", { workflow_id: id, kind: "webhook_trigger", node_id: "hook" });
+    await call(client, "add_node", {
+      workflow_id: id, kind: "transform", node_id: "pick", config: { template: path, expression: path },
+    });
+    await call(client, "connect_nodes", { workflow_id: id, source: "hook", target: "pick" });
+
+    return (await call(client, "run_workflow", { workflow_id: id, initial_inputs: { hook: seed } })).json;
+  }
+
+  test("its description asks for the fields themselves, never for a port", async () => {
+    // "keyed by node id then port" made agents seed {"out": {...}} and then read
+    // {{ in.out.id }}, which is empty for every real request.
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    const text = JSON.stringify(tools.find((t) => t.name === "run_workflow"));
+
+    expect(text).not.toContain("then port");
+    expect(text).not.toContain("<port>");
+    expect(text).toContain("with no wrapper");
+  });
+
+  test("seeding the fields themselves draws no warning", async () => {
+    expect(await seededRun("{{ in.id }}", { id: "REQ-1" })).not.toHaveProperty("warnings");
+  });
+
+  test("warns when a seed is wrapped in the output port's name", async () => {
+    const json = await seededRun("{{ in.out.id }}", { out: { id: "REQ-1" } });
+
+    expect(json.warnings).toHaveLength(1);
+    expect(json.warnings[0]).toContain("is wrapped in");
+    expect(json.warnings[0]).toContain("hook");
+  });
+
+  test.each([
+    ["beside other fields", { out: { id: "x" }, id: "y" }],
+    ["a plain value", { out: "x" }],
+    ["a list", { out: ["x"] }],
+    ["null", { out: null }],
+  ])("does not warn about a real field called out: %s", async (_label, seed) => {
+    expect(await seededRun("{{ in.out }}", seed)).not.toHaveProperty("warnings");
+  });
+});
+
 describe("run_workflow cannot reach a host's real infrastructure", () => {
   test("runs a graph the TypeScript runtime can actually execute", async () => {
     const { client } = await connect();

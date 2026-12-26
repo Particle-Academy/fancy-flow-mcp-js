@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`run_workflow` no longer teaches agents a path that only works in its own test
+  run.** It described `initial_inputs` as "node id then port", so an agent could seed
+  `{"webhook-1": {"out": {...}}}`, see `{{ in.out.id }}` work, and ship a workflow
+  that reads nothing from a real request. The description now asks for the fields a
+  real start sends, and the reply carries a `warnings` entry when a seed is wrapped in
+  `out`. The run and its outputs are unchanged. Nothing to do; an agent that already
+  built a workflow with `{{ in.out.<field> }}` after a trigger should use
+  `{{ in.<field> }}`.
 - **`CHANGELOG.md` is now in the published tarball.** `files` did not whitelist it, so npm never shipped it — and this package puts breaking changes in MINOR releases and tells you in the README to read the entry before taking one. The instruction existed for the author, who has the file, and not for the consumer, who is the only one being instructed. Nothing for you to do; the file simply arrives from this release on.
 
 ### Security

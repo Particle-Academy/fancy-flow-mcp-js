@@ -615,12 +615,17 @@ export function createFlowServer(options: FlowServerOptions): FlowServer {
       + "routing, not a production run: it takes no executors, so nodes fall back to their kind's own "
       + "behaviour and anything needing a host capability (a terminal session, an LLM client) refuses "
       + "rather than acting. Refuses outright to run a graph with validation errors, because a malformed "
-      + "graph produces failures that look like engine bugs and are not. Seed entry nodes with "
-      + "initial_inputs, keyed by node id then port.",
+      + "graph produces failures that look like engine bugs and are not. Pass initial_inputs to "
+      + "give each trigger the data a real start would give it, keyed by node id.",
     inputSchema: input({
       workflow_id: string("The workflow id."),
       initial_inputs: optionalRecord(
-        "Inputs seeded to entry nodes: { \"<node_id>\": { \"<port>\": <value> } }.",
+        "Optional. What each trigger receives, keyed by node id: { \"<node_id>\": { \"<field>\": <value> } }. "
+          + "Use the same fields a real request or start sends, with no wrapper. "
+          + "Example: { \"webhook-1\": { \"id\": \"42\", \"urgent\": true } }; "
+          + "the next node then reads {{ in.id }} and {{ in.urgent }}. "
+          + "Do not wrap the fields in the port name \"out\": the run would look right here "
+          + "and read nothing from a real request.",
         RECORD,
       ),
     }),
@@ -653,11 +658,38 @@ export function createFlowServer(options: FlowServerOptions): FlowServer {
       // package's reach; it is stated rather than papered over.
       const result = await runFlow(draft.graph, {}, undefined, { initialInputs: initial_inputs });
 
-      return reply({ workflow_id, ok: result.ok, outputs: result.outputs, ...(result.error ? { error: result.error } : {}) });
+      const warnings = wrappedSeeds(initial_inputs);
+
+      return reply({
+        workflow_id,
+        ok: result.ok,
+        outputs: result.outputs,
+        ...(result.error ? { error: result.error } : {}),
+        ...(warnings.length > 0 ? { warnings } : {}),
+      });
     },
   });
 
   return server;
+}
+
+/**
+ * A seed whose only key is the output port's name. The trigger passes it on as
+ * data, so `{{ in.out.id }}` can resolve in a test run and is empty for every
+ * real request. A warning, not a refusal: a payload may really have one field
+ * called "out".
+ */
+function wrappedSeeds(inputs: Record<string, Record<string, unknown>> = {}): string[] {
+  return Object.entries(inputs)
+    .filter(([, seed]) => {
+      const inner = seed.out;
+
+      return Object.keys(seed).length === 1 && typeof inner === "object" && inner !== null && !Array.isArray(inner);
+    })
+    .map(([nodeId]) =>
+      `initial_inputs for "${nodeId}" is wrapped in "out", which is the port name, not a field. A real start `
+      + "sends the fields directly, so a path like {{ in.out.<field> }} is empty in production. "
+      + "Seed the fields themselves, read them as {{ in.<field> }}, and run again.");
 }
 
 export type { AdmissionPolicy, AuthoringIssue, DraftStore, WorkflowDraft };
