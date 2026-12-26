@@ -170,7 +170,7 @@ function mintId(prefix: string): string {
  * every other version surface in this estate had gone stale exactly this way,
  * and one of them told a user 0.1.0 from a 0.4.0 install for three releases.
  */
-const DEFAULT_SERVER_VERSION = "0.2.0";
+const DEFAULT_SERVER_VERSION = "0.2.1";
 
 // ── Input schemas ────────────────────────────────────────────────────────────
 //

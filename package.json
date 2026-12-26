@@ -1,6 +1,6 @@
 {
   "name": "@particle-academy/fancy-flow-mcp-js",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server letting agents author fancy-flow graphs headlessly on a TypeScript host — the Node twin of fancy-flow-mcp.",
   "type": "module",
   "main": "./dist/index.cjs",
